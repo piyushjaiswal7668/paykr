@@ -38,6 +38,7 @@ export interface State {
     method?: string;
     customer?: Customer;
     upiUri?: string;
+    upiAppLaunch?: boolean;
     expiresAt?: string;
     serverNow?: string;
     timeRemainingSeconds?: number;

@@ -421,6 +421,42 @@ footer small {
 .manual-upi {
     overflow-wrap: anywhere;
 }
+.upi-apps {
+    margin-bottom: 16px;
+}
+.upi-apps p {
+    color: #667085;
+    font-size: 13px;
+}
+.upi-app-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+}
+.upi-app {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 10px 12px;
+    border: 1px solid #d0d5dd;
+    border-radius: 12px;
+    background: white;
+    color: #101828;
+    font-weight: 600;
+    text-decoration: none;
+}
+.upi-app:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+.upi-app img {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    object-fit: contain;
+}
 @media (max-width: 760px) {
     body {
         background: white;

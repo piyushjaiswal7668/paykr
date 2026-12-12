@@ -25,7 +25,7 @@ class PaymentReceivingAccount extends Model
 
     protected $dateFormat = 'Y-m-d H:i:s.v';
 
-    protected $fillable = ['upi_id', 'payee_name', 'is_merchant_enabled', 'is_active', 'is_slot_busy', 'current_active_session_id', 'merchant_id'];
+    protected $fillable = ['upi_id', 'payee_name', 'merchant_category_code', 'is_merchant_enabled', 'is_active', 'is_slot_busy', 'current_active_session_id', 'merchant_id'];
 
     protected $hidden = [];
 

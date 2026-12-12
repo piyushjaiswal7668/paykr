@@ -258,9 +258,19 @@ Embedded SDK checkout reports cancellation to the parent page. Configure the SDK
 
 Checkout displays the QR and a copyable receiving UPI ID with the recipient name and
 exact amount. Tap the QR to enlarge it; the enlarged view closes when the payment is
-no longer active. Customers can scan from another device or pay the copied ID manually;
-checkout does not launch UPI apps through payment links. If clipboard access is blocked,
-the read-only UPI field can be selected and copied manually.
+no longer active. Customers can scan from another device or pay the copied ID manually.
+If clipboard access is blocked, the read-only UPI field can be selected and copied manually.
+
+**Opening the UPI app directly (verified merchant UPI IDs only).** UPI apps often decline
+payment links to personal UPI IDs, so by default checkout does not launch apps. If the
+active receiving account is a verified merchant UPI ID (for example PhonePe Business), open
+**Store settings → Receiving accounts**, choose **Merchant code** and enter the 4-digit
+`mc` value from your merchant QR. Checkout then adds `mc` and a unique per-payment `tr` to
+the UPI link and, on Android and iOS phones, shows PhonePe, Google Pay, Paytm and
+"Other UPI app" buttons above the QR. The QR and copyable UPI ID remain as fallbacks, and
+desktop browsers show the QR only. Launching an app does not change verification: the
+payment is still confirmed only by verified evidence or merchant review. The code can be
+changed only when no payment is queued or in progress. Clear it to return to QR-only.
 
 “I’ve paid — check payment” moves an active UPI payment into the existing processing
 window; it does not approve payment. Only verified evidence or authorized merchant

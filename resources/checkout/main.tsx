@@ -31,6 +31,37 @@ const labels: Record<string, string> = {
     CASH_COUNTER: "Cash at Till",
     CARD_COUNTER: "Card at Till",
 };
+// App launch is offered only for verified merchant VPAs (server sets upiAppLaunch).
+// Android uses package-pinned intents; iOS has no shared upi:// handler, so use each app's scheme.
+const mobilePlatform: "android" | "ios" | null = /Android/i.test(
+    navigator.userAgent,
+)
+    ? "android"
+    : /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+      ? "ios"
+      : null;
+const upiApps = [
+    { id: "phonepe", name: "PhonePe", icon: "phonepe", android: "com.phonepe.app", ios: "phonepe://pay" },
+    { id: "gpay", name: "Google Pay", icon: "gpay", android: "com.google.android.apps.nbu.paisa.user", ios: "tez://upi/pay" },
+    { id: "paytm", name: "Paytm", icon: "paytm", android: "net.one97.paytm", ios: "paytmmp://pay" },
+];
+function upiAppLinks(upiUri: string) {
+    const query = upiUri.split("?")[1] || "";
+    if (!mobilePlatform || !upiUri.startsWith("upi://pay?") || !query) return [];
+    return [
+        ...upiApps.map((app) => ({
+            id: app.id,
+            name: app.name,
+            icon: app.icon,
+            href:
+                mobilePlatform === "android"
+                    ? `intent://pay?${query}#Intent;scheme=upi;package=${app.android};end`
+                    : `${app.ios}?${query}`,
+        })),
+        { id: "other", name: "Other UPI app", icon: "", href: `upi://pay?${query}` },
+    ];
+}
 function post(event: string, data: unknown = {}) {
     if (embedded && bootstrap.parentOrigin)
         window.parent.postMessage({ event, data }, bootstrap.parentOrigin);
@@ -393,6 +424,10 @@ function App() {
     const upiDetails = new URLSearchParams(state.upiUri?.split("?")[1] || "");
     const upiId = upiDetails.get("pa") || "";
     const payeeName = upiDetails.get("pn") || "";
+    const appLinks =
+        state.upiAppLaunch && paymentDone && state.upiUri
+            ? upiAppLinks(state.upiUri)
+            : [];
     return (
         <div
             className="checkout"
@@ -750,6 +785,36 @@ function App() {
                                                 ◷ {time}
                                             </span>
                                         </div>
+                                        {appLinks.length > 0 && (
+                                            <div className="upi-apps">
+                                                <h3>Pay {price} with a UPI app</h3>
+                                                <div className="upi-app-list">
+                                                    {appLinks.map((app) => (
+                                                        <a
+                                                            key={app.id}
+                                                            className="upi-app"
+                                                            href={app.href}
+                                                            rel="noopener"
+                                                        >
+                                                            {app.icon && (
+                                                                <img
+                                                                    src={`/icons/${app.icon}.png`}
+                                                                    alt=""
+                                                                />
+                                                            )}
+                                                            <span>{app.name}</span>
+                                                        </a>
+                                                    ))}
+                                                </div>
+                                                <p>
+                                                    After paying, come back to
+                                                    this page and select “I’ve
+                                                    paid”. If the app doesn’t
+                                                    open, use the QR or UPI ID
+                                                    below.
+                                                </p>
+                                            </div>
+                                        )}
                                         <div className="qr-card">
                                             {qr ? (
                                                 <button
