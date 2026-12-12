@@ -33,6 +33,16 @@ it('strictly excludes cu, tr and all extra parameters even when currency option 
     expect(array_keys($query))->toBe(['pa', 'pn', 'am', 'tn']);
 });
 
+it('adds merchant category code and transaction reference only for merchant VPAs', function () {
+    expect(UpiUri::build('shop@ybl', 'Acme', new Money(100), 'ORDER-1', merchantCode: '5411', merchantTransactionRef: 'abc123DEF'))
+        ->toBe('upi://pay?pa=shop%40ybl&pn=Acme&am=1.00&tn=ORDER-1&mc=5411&tr=abc123DEF');
+    expect(UpiUri::intent('com.phonepe.app', 'shop@ybl', 'Acme', new Money(100), 'ORDER-1', '', '5411', 'abc123'))
+        ->toBe('intent://pay?pa=shop%40ybl&pn=Acme&am=1.00&tn=ORDER-1&mc=5411&tr=abc123#Intent;scheme=upi;package=com.phonepe.app;end');
+    foreach ([['541', 'ref'], ['54a1', 'ref'], ['5411', ''], ['5411', 'has-dash'], ['5411', str_repeat('a', 36)]] as [$mc, $tr]) {
+        expect(fn () => UpiUri::build('shop@ybl', 'Acme', new Money(100), merchantCode: $mc, merchantTransactionRef: $tr))->toThrow(ValidationException::class);
+    }
+});
+
 it('builds valid Android intent URI containing only canonical UPI parameters', function () {
     expect(UpiUri::intent(' com.phonepe.app ', 'store@upi', 'Acme', new Money(100), 'ORDER-123'))
         ->toBe('intent://pay?pa=store%40upi&pn=Acme&am=1.00&tn=ORDER-123#Intent;scheme=upi;package=com.phonepe.app;end');

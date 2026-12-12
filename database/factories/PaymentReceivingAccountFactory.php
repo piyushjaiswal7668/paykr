@@ -18,6 +18,7 @@ class PaymentReceivingAccountFactory extends Factory
             'merchant_id' => app(TenantContext::class)->merchantId() ?? Merchant::factory(),
             'upi_id' => fake()->unique()->lexify('merchant????').'@upi',
             'payee_name' => fake()->company(),
+            'merchant_category_code' => null,
             'is_merchant_enabled' => true,
             'is_active' => false,
             'is_slot_busy' => false,

@@ -226,3 +226,18 @@ it('preserves other initiated checkouts already on the replacement device', func
         expect($other->fresh()->status->value)->toBe('INITIATED');
     });
 });
+it('offers UPI app launch with merchant mc and tr only for a verified merchant receiving account', function () {
+    $headers = ['X-Device-Id' => $this->device->id, 'X-Device-Token' => $this->deviceToken];
+    $this->withHeaders($headers)->withToken($this->customerToken)->postJson($this->path.'/bind-customer')->assertOk()->assertJsonPath('status', 'ACTIVE');
+    $personal = $this->getJson($this->path.'/state')->assertOk()->assertJsonPath('upiAppLaunch', false);
+    parse_str(parse_url($personal->json('upiUri'), PHP_URL_QUERY), $query);
+    expect(array_keys($query))->toBe(['pa', 'pn', 'am', 'tn']);
+
+    app(TenantContext::class)->run($this->merchant->id, fn () => $this->account->update(['merchant_category_code' => '5411']));
+    $merchant = $this->getJson($this->path.'/state')->assertOk()->assertJsonPath('upiAppLaunch', true);
+    parse_str(parse_url($merchant->json('upiUri'), PHP_URL_QUERY), $query);
+    expect($query['mc'])->toBe('5411')->and($query['tr'])->toBe(str_replace('-', '', $this->payment->id))->and($query['tn'])->toBe($this->payment->order_id);
+
+    $this->postJson($this->path.'/payment-done')->assertOk()->assertJsonPath('status', 'PROCESSING');
+    $this->getJson($this->path.'/state')->assertOk()->assertJsonPath('upiAppLaunch', false)->assertJsonPath('upiUri', null);
+});

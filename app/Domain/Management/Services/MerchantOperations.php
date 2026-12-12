@@ -26,6 +26,9 @@ use Illuminate\Support\Facades\Validator;
 
 final class MerchantOperations
 {
+    /** Four-digit UPI merchant category code (the `mc` value in a merchant's static QR). */
+    private const MERCHANT_CODE_RULES = ['nullable', 'string', 'regex:/^\d{4}$/D'];
+
     public function __construct(private PanelAccess $access, private TenantContext $tenants, private PaymentTransitionService $transitions) {}
 
     public function execute(PanelCommand $command): void
@@ -39,7 +42,7 @@ final class MerchantOperations
                 'booking-update' => app(BookingService::class)->update((string) $command->recordId, $command->data, 'MERCHANT_USER', $command->userId),
                 'counter-confirm', 'counter-decline' => $this->counter($command, $actor),
                 'clear-queue' => $this->clearQueue($actor),
-                'account-create', 'account-activate', 'account-deactivate', 'account-delete' => $this->account($command),
+                'account-create', 'account-update', 'account-activate', 'account-deactivate', 'account-delete' => $this->account($command),
                 'customer-block', 'customer-unblock' => $this->block($command, $actor),
                 'ticket-resolve' => SupportTicket::findOrFail($command->recordId)->update(['status' => 'RESOLVED']),
                 default => throw new ValidationException(ErrorCode::NOT_FOUND),
@@ -102,7 +105,7 @@ final class MerchantOperations
     {
         $accounts = PaymentReceivingAccount::orderBy('id')->lockForUpdate()->get();
         if ($command->operation === 'account-create') {
-            $data = Validator::make($command->data, ['upi_id' => ['required', 'string', 'max:100'], 'payee_name' => ['required', 'string', 'max:100'], 'is_merchant_enabled' => ['required', 'boolean']])->validate();
+            $data = Validator::make($command->data, ['upi_id' => ['required', 'string', 'max:100'], 'payee_name' => ['required', 'string', 'max:100'], 'is_merchant_enabled' => ['required', 'boolean'], 'merchant_category_code' => self::MERCHANT_CODE_RULES])->validate();
             new Vpa($data['upi_id']);
             PaymentReceivingAccount::create($data + ['is_active' => false]);
 
@@ -112,7 +115,10 @@ final class MerchantOperations
         if ($accounts->contains('is_slot_busy', true) || PaymentSession::whereIn('status', ['QUEUED', 'ACTIVE', 'PROCESSING'])->whereNotNull('receiving_account_id')->exists()) {
             throw new ValidationException(ErrorCode::RECEIVING_ACCOUNT_BUSY);
         }
-        if ($command->operation === 'account-delete') {
+        if ($command->operation === 'account-update') {
+            $data = Validator::make($command->data, ['merchant_category_code' => self::MERCHANT_CODE_RULES])->validate();
+            $account->update(['merchant_category_code' => $data['merchant_category_code'] ?? null]);
+        } elseif ($command->operation === 'account-delete') {
             if ($account->payments()->exists() || $account->observations()->exists()) {
                 throw new ValidationException(ErrorCode::RECEIVING_ACCOUNT_BUSY);
             }

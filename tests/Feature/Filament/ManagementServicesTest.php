@@ -65,6 +65,22 @@ it('creates and manages receiving accounts atomically, refusing busy accounts an
     expect(fn () => $service->execute(($this->command)('account-activate', $foreign->id)))->toThrow(ValidationException::class);
 });
 
+it('sets and clears a receiving account merchant category code only while no payment is live', function () {
+    $service = app(MerchantOperations::class);
+    $service->execute(($this->command)('account-create', data: ['upi_id' => 'shop@ybl', 'payee_name' => 'Test Store', 'is_merchant_enabled' => true, 'merchant_category_code' => '5411']));
+    app(TenantContext::class)->run($this->merchant->id, function () use ($service) {
+        $account = PaymentReceivingAccount::sole();
+        expect($account->merchant_category_code)->toBe('5411');
+        expect(fn () => $service->execute(($this->command)('account-update', $account->id, ['merchant_category_code' => '54A1'])))->toThrow(Illuminate\Validation\ValidationException::class);
+        $service->execute(($this->command)('account-update', $account->id, ['merchant_category_code' => null]));
+        expect($account->refresh()->merchant_category_code)->toBeNull();
+        $account->update(['is_slot_busy' => true]);
+        expect(fn () => $service->execute(($this->command)('account-update', $account->id, ['merchant_category_code' => '5999'])))->toThrow(ValidationException::class);
+        expect($account->refresh()->merchant_category_code)->toBeNull();
+        expect(AuditLog::where('action', 'ACCOUNT_UPDATE')->count())->toBe(1);
+    });
+});
+
 it('blocks only this store and resolves its tickets', function () {
     $customer = Customer::factory()->create();
     $other = Merchant::factory()->create();
